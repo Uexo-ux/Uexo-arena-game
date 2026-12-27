@@ -1,0 +1,110 @@
+import Image from "next/image";
+import Link from "next/link";
+import { desc } from "drizzle-orm";
+import { db } from "@/db";
+import { scores } from "@/db/schema";
+
+export const dynamic = "force-dynamic";
+
+const HUNTERS = [
+  { img: "mercy", w: 288, name: "Sister Mercy", when: "From night one", how: "She sees torchlight and hears running. Break her line of sight, then hide." },
+  { img: "dcosta", w: 389, name: "Mr. D'Costa", when: "From night two", how: "The watchman is all but blind. Crouch, and he will walk straight past you." },
+  { img: "leela", w: 262, name: "Leela", when: "From night three", how: "Never run near her. Her cry tells everyone else where you are." },
+  { img: "ruth", w: 324, name: "Sister Ruth", when: "From night four", how: "She makes no footsteps. Listen for whispering, and keep someone on watch." },
+];
+const EXITS = [
+  ["The main gate", "Chain, padlock, and more nailed across it each night. Split up to find the tools."],
+  ["The service van", "Battery, petrol, spanner, ignition key. Too much for one pair of hands."],
+  ["The drain", "Shut the boiler, cut the cover, hang the rope. It goes out under the wall."],
+  ["The last bell", "Two things belong on the chapel altar. Put them back and see who answers."],
+];
+const KEYS = [["Move", "W A S D"], ["Look", "Mouse or arrow keys"], ["Run / crouch", "Shift / C"], ["Use, hide, help a friend up", "E"], ["Torch / new battery", "F / R"], ["Throw a marble / drop", "G / Q"], ["Map and ways out", "M"]];
+
+async function topScores() {
+  try { return await db.select().from(scores).orderBy(desc(scores.score)).limit(8); } catch { return []; }
+}
+
+export default async function Home() {
+  const top = await topScores();
+  return (
+    <div className="site">
+      <header className="site-nav">
+        <Link href="/" className="display text-2xl">The Last Bell</Link>
+        <nav aria-label="Main">
+          <a href="#together">Together</a><a href="#hunters">Who walks</a><a href="#controls">Controls</a><a href="#scores">Scores</a>
+          <Link href="/play" className="cta">Play</Link>
+        </nav>
+      </header>
+
+      <main>
+        <section className="hero">
+          <Image src="/shots/corridor.webp" alt="First-person view down a dark school corridor with a nun in the torchlight" fill priority sizes="100vw" />
+          <div className="hero-copy">
+            <h1 className="display">The Last Bell</h1>
+            <p>Farewell is over. The gate is chained. You and up to three friends have five nights to get out of St. Ann&apos;s, and you are not the only ones still inside.</p>
+            <div className="flex flex-wrap gap-3 mt-7">
+              <Link href="/play?mode=coop" className="cta big">Play together</Link>
+              <Link href="/play?mode=solo" className="cta big ghost">Play alone</Link>
+            </div>
+            <small>Free in your browser, on computer or phone. No account.</small>
+          </div>
+        </section>
+
+        <section id="together" className="band split">
+          <div>
+            <h2 className="display">Nobody leaves alone</h2>
+            <p>Start a room, send the link, and walk in together. Keys and tools one student finds open doors for everyone. When a friend goes down you have 25 seconds to reach them.</p>
+            <p>The night never pauses. Someone has to keep watch while you read.</p>
+            <Link href="/play?mode=coop" className="cta mt-4">Start a room</Link>
+          </div>
+          <Image src="/shots/friends.webp" alt="Another student standing in a classroom lit by torchlight" width={1280} height={720} sizes="(max-width: 800px) 100vw, 55vw" />
+        </section>
+
+        <section id="hunters" className="band">
+          <h2 className="display">They each hunt differently</h2>
+          <div className="lineup">
+            {HUNTERS.map((h) => (
+              <article key={h.name}>
+                <div><Image src={`/art/${h.img}.webp`} alt="" width={h.w} height={900} /></div>
+                <h3 className="display">{h.name}</h3><em>{h.when}</em><p>{h.how}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="band split flip">
+          <Image src="/shots/gate.webp" alt="The chained main gate in the reception" width={1280} height={720} sizes="(max-width: 800px) 100vw, 55vw" />
+          <div>
+            <h2 className="display">Four ways out</h2>
+            <dl>{EXITS.map(([t, d]) => <div key={t}><dt className="display">{t}</dt><dd>{d}</dd></div>)}</dl>
+          </div>
+        </section>
+
+        <section className="band split">
+          <div id="controls">
+            <h2 className="display">Controls</h2>
+            <table><tbody>{KEYS.map(([a, k]) => <tr key={a}><th scope="row">{a}</th><td>{k}</td></tr>)}</tbody></table>
+            <p>On a phone, use the left stick to move and drag the right side to look. Turn it sideways.</p>
+          </div>
+          <div id="scores">
+            <h2 className="display">Top scores</h2>
+            {top.length ? (
+              <table><tbody>{top.map((s) => <tr key={s.id}><th scope="row">{s.playerName}<span>{s.ending}, night {s.night}</span></th><td>{s.score.toLocaleString("en")}</td></tr>)}</tbody></table>
+            ) : <p>Nobody has made it out yet.</p>}
+          </div>
+        </section>
+
+        <section className="band last">
+          <h2 className="display">The bell is about to ring</h2>
+          <Link href="/play" className="cta big">Enter the school</Link>
+        </section>
+      </main>
+
+      <footer>
+        <p>Contains pursuit, darkness, a crying child and flickering lights. Suggested for ages 16 and up.</p>
+        <p>We store the display name you type, your room activity and your scores. Rooms are deleted when the last player leaves them. There is no voice chat.</p>
+        <p>St. Ann&apos;s here is fictional. Characters and textures were made with AI image tools for this game.</p>
+      </footer>
+    </div>
+  );
+}
